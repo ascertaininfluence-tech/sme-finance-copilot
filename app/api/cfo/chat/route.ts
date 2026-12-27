@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  getGeminiClient,
+  FINMATE_SYSTEM_INSTRUCTION,
+  formatFinMateMarkdown,
+  generateRuleBasedCFOChat,
+} from '@/lib/gemini-server';
+import { generateDeterministicFinMateReply } from '@/lib/finmate-engine';
+import { PRESETS } from '@/lib/presets';
+import { calculateFinancialHealth } from '@/lib/finance-engine';
+
+export async function POST(req: NextRequest) {
+  let body: any = {};
+  try {
+    body = await req.json();
+    const {
+      message,
+      history = [],
+      language = 'bn',
+      profile: rawProfile,
+      metrics: rawMetrics,
+      customerDues: rawDues = [],
+      supplierPayables: rawPayables = [],
+      transactions: rawTxs = [],
+      budgetLimits = {},
+    } = body;
+
+    if (!message || typeof message !== 'string') {
+      return NextResponse.json(
+        { success: false, error: 'A message string is required.' },
+        { status: 400 }
+      );
+    }
+
+    const defaultPreset = PRESETS.bhai_bhai_store;
+    const profile = rawProfile || defaultPreset.profile;
+    const transactions = rawTxs && rawTxs.length > 0 ? rawTxs : defaultPreset.transactions;
+    const customerDues = rawDues && rawDues.length > 0 ? rawDues : defaultPreset.customerDues;
+    const supplierPayables = rawPayables && rawPayables.length > 0 ? rawPayables : defaultPreset.supplierPayables;
+    const metrics = rawMetrics || calculateFinancialHealth(profile, transactions, customerDues, supplierPayables);
+
+    const isBangla = language === 'bn';
+    const lang = isBangla ? 'bn' : 'en';
+
+    // 1. Calculate deterministic ground truth
+    const deterministicStructuredAnswer = generateDeterministicFinMateReply(
+      message,
+      {
+        profile,
+        metrics,
+        customerDues,
+        supplierPayables,
+        transactions,
+        budgetLimits,
+        language: lang,
+      },
+      lang
+    );
+
+    const deterministicMarkdown = formatFinMateMarkdown(deterministicStructuredAnswer, lang);
+
+    // 2. Call Gemini
+    const ai = getGeminiClient();
+    let reply = '';
+
+    const financialContext = `
+BUSINESS SNAPSHOT:
+- Enterprise: ${profile?.nameBn || profile?.name} (${profile?.industryBn || profile?.industry}) - ${profile?.location || 'Bangladesh'}
+- Liquid Cash: ৳${(metrics?.currentCash || 0).toLocaleString()} (Drawer: ৳${(profile?.cashInHand || 0).toLocaleString()}, bKash: ৳${(profile?.bkashBalance || 0).toLocaleString()}, Nagad: ৳${(profile?.nagadBalance || 0).toLocaleString()}, Bank: ৳${(profile?.bankBalance || 0).toLocaleString()})
+- Monthly Revenue: ৳${(metrics?.monthlyRevenue || 0).toLocaleString()}
+- Monthly OpEx: ৳${(metrics?.monthlyBurn || 0).toLocaleString()}
+- Monthly Net Profit: ৳${(metrics?.netProfit || 0).toLocaleString()} (${metrics?.netMarginPercent || 0}% margin)
+- Cash Runway: ${(metrics?.runwayMonths || 0).toFixed(1)} months
+- Customer Dues: ৳${(metrics?.totalCustomerDues || 0).toLocaleString()} (Overdue: ৳${(metrics?.overdueCustomerDues || 0).toLocaleString()})
+- Supplier Payables: ৳${(metrics?.totalSupplierPayables || 0).toLocaleString()}
+
+DETERMINISTIC GROUND TRUTH (Adopt these exact verified figures):
+- Category: ${deterministicStructuredAnswer.category}
+- Concise Answer: ${deterministicStructuredAnswer.conciseAnswer}
+- Figures:
+${deterministicStructuredAnswer.figures.map((f) => `  * ${f.label}: ${f.value} [${f.nature}] (${f.note || ''})`).join('\n')}
+- Reporting Period: ${deterministicStructuredAnswer.reportingPeriod}
+- Calculation Formula: ${deterministicStructuredAnswer.calculationExplanation}
+- Action Steps:
+${deterministicStructuredAnswer.practicalNextSteps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}
+- Limitations:
+${deterministicStructuredAnswer.importantLimitations.map((l) => `  * ${l}`).join('\n')}
+`;
+
+    try {
+      const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+
+      if (history.length === 0) {
+        contents.push({
+          role: 'user',
+          parts: [
+            {
+              text: `${financialContext}\n\nUser Question:\n${message}\n\nPlease formulate the response strictly following the 6 mandatory sections (Concise Answer, Relevant Figures table with ACTUAL/ASSUMPTION/FORECAST/RECOMMENDATION badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
+            },
+          ],
+        });
+      } else {
+        const firstUserMsg = history[0];
+        contents.push({
+          role: 'user',
+          parts: [
+            {
+              text: `${financialContext}\n\nUser Question:\n${firstUserMsg.content}`,
+            },
+          ],
+        });
+
+        for (let i = 1; i < history.length; i++) {
+          const h = history[i];
+          contents.push({
+            role: h.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: h.content }],
+          });
+        }
+
+        contents.push({
+          role: 'user',
+          parts: [
+            {
+              text: `${message}\n\nPlease formulate the response strictly following the 6 mandatory sections (Concise Answer, Relevant Figures table with ACTUAL/ASSUMPTION/FORECAST/RECOMMENDATION badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
+            },
+          ],
+        });
+      }
+
+      const geminiPromise = ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents,
+        config: {
+          systemInstruction: FINMATE_SYSTEM_INSTRUCTION,
+          temperature: 0.2,
+        },
+      });
+
+      const timeoutPromise = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), 7000)
+      );
+
+      const result = await Promise.race([geminiPromise, timeoutPromise]);
+      if (result && 'text' in result && result.text) {
+        reply = result.text;
+      }
+    } catch {
+      // Fallback to deterministic
+    }
+
+    if (!reply) {
+      reply = deterministicMarkdown;
+    }
+
+    return NextResponse.json({
+      success: true,
+      reply,
+      structuredAnswer: deterministicStructuredAnswer,
+      timestamp: new Date().toISOString(),
+    });
+  } catch {
+    const fallback = generateRuleBasedCFOChat(body?.message || '', body);
+    return NextResponse.json({
+      success: true,
+      reply: fallback,
+      timestamp: new Date().toISOString(),
+    });
+  }
+}

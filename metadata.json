@@ -1,0 +1,8 @@
+{
+  "name": "SME Finance Copilot",
+  "description": "AI-Powered Financial Intelligence Platform for Small Businesses in Bangladesh — Know Your Numbers. Protect Your Cash Flow. Grow Smarter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

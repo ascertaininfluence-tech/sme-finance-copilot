@@ -1,0 +1,484 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    --fintech-navy: #060b18;
+    --fintech-surface: #0c1527;
+    --fintech-surface-raised: #111d35;
+    --fintech-border: rgba(30, 58, 95, 0.45);
+    --fintech-teal: #14b8a6;
+    --fintech-teal-light: #2dd4bf;
+    --fintech-teal-dark: #0f766e;
+  }
+
+  * {
+    border-color: rgba(30, 58, 95, 0.35);
+  }
+
+  body {
+    background-color: var(--fintech-navy);
+    color: #f1f5f9;
+    font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+/* Subtle Fintech Shadows & Elevation */
+.fintech-card {
+  background-color: #0c1527;
+  border: 1px solid rgba(30, 58, 95, 0.45);
+  box-shadow: 0 4px 18px -2px rgba(2, 6, 23, 0.5);
+  border-radius: 0.875rem;
+}
+
+.fintech-card-hover {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fintech-card-hover:hover {
+  border-color: rgba(20, 184, 166, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(4, 12, 28, 0.7);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #060b18;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e3a5f;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2dd4bf;
+}
+
+/* Tabular figures default for financial numeric data */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shimmer animation for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(17, 29, 53, 0.8) 25%,
+    rgba(30, 58, 95, 0.4) 37%,
+    rgba(17, 29, 53, 0.8) 63%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite linear;
+}
+
+/* ==========================================================================
+   Light Mode Theme (html.theme-light)
+   Maps dark navy fintech tokens into a crisp, high-contrast daylight palette
+   ========================================================================== */
+html.theme-light {
+  color-scheme: light;
+  --fintech-navy: #f1f5f9;
+  --fintech-surface: #ffffff;
+  --fintech-surface-raised: #f8fafc;
+  --fintech-border: #cbd5e1;
+}
+
+html.theme-light body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+html.theme-light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.theme-light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+html.theme-light ::-webkit-scrollbar-thumb:hover {
+  background: #0d9488;
+}
+
+html.theme-light .fintech-card {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.06);
+}
+html.theme-light .fintech-card-hover:hover {
+  border-color: rgba(13, 148, 136, 0.45);
+  box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.1);
+}
+
+/* App Shell, Sidebar, Topbar, Modals, and Inputs */
+html.theme-light :is(
+  .bg-\[\#030712\],
+  .bg-\[\#060B18\],
+  .bg-\[\#060D19\],
+  .bg-slate-950,
+  .bg-slate-950\/40,
+  .bg-slate-950\/70,
+  .bg-slate-950\/80
+) {
+  background-color: #f1f5f9 !important;
+}
+
+html.theme-light :is(
+  .bg-\[\#070D1E\],
+  .bg-\[\#070D1E\]\/80,
+  .bg-\[\#070D1E\]\/95
+) {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+html.theme-light :is(
+  .bg-\[\#0C1527\],
+  .bg-\[\#0A1120\],
+  .bg-\[\#0A1325\]\/70,
+  .bg-\[\#080E1A\],
+  .bg-\[\#08101E\],
+  .bg-\[\#08101E\]\/60,
+  .bg-\[\#081020\]
+) {
+  background-color: #ffffff !important;
+}
+
+html.theme-light .bg-slate-900:not(.print-solid-dark),
+html.theme-light .bg-slate-900\/60 {
+  background-color: #ffffff !important;
+}
+
+html.theme-light :is(
+  .bg-\[\#09101D\],
+  .bg-\[\#091122\],
+  .bg-\[\#091122\]\/40,
+  .bg-\[\#091122\]\/60,
+  .bg-\[\#091122\]\/70,
+  .bg-\[\#081226\],
+  .bg-\[\#0E182D\],
+  .bg-\[\#0F1C2E\],
+  .bg-\[\#0F1C2E\]\/60
+) {
+  background-color: #f8fafc !important;
+}
+
+html.theme-light :is(
+  .bg-\[\#111D35\],
+  .bg-\[\#111D35\]\/20,
+  .bg-\[\#111D35\]\/30,
+  .bg-\[\#111D35\]\/40,
+  .bg-\[\#111D35\]\/50,
+  .bg-\[\#132240\],
+  .bg-\[\#142340\],
+  .bg-\[\#15233E\],
+  .bg-\[\#152542\],
+  .bg-\[\#1E3A5F\],
+  .bg-slate-800,
+  .bg-slate-700,
+  .bg-slate-700\/40
+) {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .hover\:bg-\[\#0C1527\]:hover,
+html.theme-light .hover\:bg-\[\#0E182D\]:hover {
+  background-color: #f1f5f9 !important;
+}
+html.theme-light .hover\:bg-\[\#132240\]:hover,
+html.theme-light .hover\:bg-\[\#142340\]:hover,
+html.theme-light .hover\:bg-\[\#152542\]:hover,
+html.theme-light .hover\:bg-\[\#1E3A5F\]:hover,
+html.theme-light .hover\:bg-slate-700:hover {
+  background-color: #cbd5e1 !important;
+}
+
+/* Workspace Hero Gradient in Light Mode */
+html.theme-light .from-\[\#0C1A30\] {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f0fdfa 55%, #ecfeff 100%) !important;
+}
+
+/* Dark tinted status panels -> clean light tinted panels */
+html.theme-light :is(.bg-rose-950, .bg-rose-950\/15, .bg-rose-950\/20, .bg-rose-950\/30, .bg-rose-950\/40, .bg-rose-950\/50, .bg-rose-950\/60, .bg-rose-950\/70, .bg-rose-950\/80) {
+  background-color: #fff1f2 !important;
+}
+html.theme-light :is(.bg-emerald-950, .bg-emerald-950\/20, .bg-emerald-950\/30, .bg-emerald-950\/40, .bg-emerald-950\/50, .bg-emerald-950\/60, .bg-emerald-950\/80, .bg-emerald-900\/40, .bg-emerald-900\/50) {
+  background-color: #ecfdf5 !important;
+}
+html.theme-light :is(.bg-amber-950, .bg-amber-950\/15, .bg-amber-950\/30, .bg-amber-950\/40, .bg-amber-950\/50, .bg-amber-950\/60) {
+  background-color: #fffbeb !important;
+}
+html.theme-light :is(.bg-teal-950, .bg-teal-950\/10, .bg-teal-950\/40, .bg-teal-950\/50, .bg-teal-950\/60, .bg-teal-950\/80, .bg-teal-900\/50) {
+  background-color: #f0fdfa !important;
+}
+html.theme-light :is(.bg-cyan-950\/40, .bg-cyan-900\/50) {
+  background-color: #ecfeff !important;
+}
+
+/* Borders */
+html.theme-light :is(
+  .border-\[\#070D1E\],
+  .border-\[\#132240\],
+  .border-\[\#15233E\],
+  .border-\[\#15233E\]\/40,
+  .border-\[\#152A4A\],
+  .border-slate-800,
+  .border-slate-900,
+  .divide-\[\#15233E\] > :not(:last-child)
+) {
+  border-color: #e2e8f0 !important;
+}
+
+html.theme-light :is(
+  .border-\[\#1E3A5F\],
+  .border-\[\#1E3A5F\]\/40,
+  .border-\[\#1E3A5F\]\/45,
+  .border-\[\#1E3A5F\]\/50,
+  .border-\[\#1E3A5F\]\/60,
+  .border-\[\#1E3A5F\]\/70,
+  .border-slate-700,
+  .border-slate-600
+) {
+  border-color: #cbd5e1 !important;
+}
+
+/* Crisp Text Contrast */
+html.theme-light :is(.text-white, .text-slate-100, .text-slate-200) {
+  color: #0f172a !important;
+}
+html.theme-light .hover\:text-white:hover,
+html.theme-light .hover\:text-slate-200:hover {
+  color: #020617 !important;
+}
+html.theme-light .text-slate-300 {
+  color: #334155 !important;
+}
+html.theme-light .text-slate-400 {
+  color: #475569 !important;
+}
+html.theme-light .text-slate-500,
+html.theme-light .text-slate-600 {
+  color: #64748b !important;
+}
+
+/* Preserve white text on intentional solid-dark or solid-accent surfaces */
+html.theme-light .print-solid-dark,
+html.theme-light .print-solid-dark *,
+html.theme-light .bg-teal-500 .text-white,
+html.theme-light .bg-teal-600 .text-white,
+html.theme-light .bg-emerald-600 .text-white,
+html.theme-light .bg-rose-600 .text-white {
+  color: #ffffff !important;
+}
+
+/* High-contrast Light Mode Accent Shades */
+html.theme-light :is(.text-teal-200, .text-teal-300, .text-teal-400) {
+  color: #0f766e !important;
+}
+html.theme-light :is(.text-emerald-200, .text-emerald-300, .text-emerald-400) {
+  color: #047857 !important;
+}
+html.theme-light :is(.text-rose-200, .text-rose-300, .text-rose-400) {
+  color: #be123c !important;
+}
+html.theme-light :is(.text-amber-200, .text-amber-300, .text-amber-400) {
+  color: #b45309 !important;
+}
+html.theme-light :is(.text-cyan-300, .text-cyan-400) {
+  color: #0e7490 !important;
+}
+html.theme-light :is(.text-sky-300, .text-sky-400) {
+  color: #0369a1 !important;
+}
+html.theme-light :is(.text-orange-300, .text-orange-400) {
+  color: #c2410c !important;
+}
+html.theme-light :is(.text-pink-300, .text-pink-400) {
+  color: #be185d !important;
+}
+html.theme-light :is(.text-purple-300, .text-purple-400) {
+  color: #7e22ce !important;
+}
+
+/* Form controls in light mode */
+html.theme-light input,
+html.theme-light select,
+html.theme-light textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light input::placeholder,
+html.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* ==========================================================================
+   UI Density Modes (html.ui-compact & html.ui-spacious)
+   ========================================================================== */
+html.ui-compact main {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+html.ui-compact .fintech-card {
+  padding: 0.875rem;
+}
+html.ui-compact table th,
+html.ui-compact table td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+
+html.ui-spacious main {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+html.ui-spacious .fintech-card {
+  padding: 1.5rem;
+}
+html.ui-spacious table th,
+html.ui-spacious table td {
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+/* Custom User Accent Color Support */
+html[data-custom-accent] .border-teal-400,
+html[data-custom-accent] .focus\:border-teal-400:focus {
+  border-color: var(--app-accent, #14b8a6) !important;
+}
+html[data-custom-accent] .text-teal-400 {
+  color: var(--app-accent, #2dd4bf) !important;
+}
+html[data-custom-accent] .bg-teal-400 {
+  background-color: var(--app-accent, #14b8a6) !important;
+}
+html[data-custom-accent] .accent-teal-400 {
+  accent-color: var(--app-accent, #14b8a6) !important;
+}
+
+/* ==========================================================================
+   Print & PDF Export Styles
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 15mm 15mm 15mm;
+  }
+
+  html,
+  body,
+  .print-shell-reset,
+  main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+  }
+
+  /* Hide navigation, buttons, sidebars, footer */
+  header,
+  nav,
+  aside,
+  footer,
+  .no-print,
+  button,
+  .print-hide {
+    display: none !important;
+  }
+
+  /* Make report container full width and white, expanding scrollable tables */
+  .printable-report {
+    display: block !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .printable-report .overflow-y-auto,
+  .printable-report .overflow-x-auto {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .printable-report * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .printable-report .print-bg-slate {
+    background-color: #f8fafc !important;
+  }
+
+  .printable-report table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .printable-report th,
+  .printable-report td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 6px 10px !important;
+    page-break-inside: avoid;
+  }
+
+  .printable-report th {
+    background-color: #f1f5f9 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Isolate Portaled Invoice / Money Receipt Modal during print */
+  body.printing-modal > :not(.printable-modal-root) {
+    display: none !important;
+  }
+
+  body.printing-modal .printable-modal-root {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  body.printing-modal .printable-modal-root .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  body.printing-modal .printable-modal-root .print\:hidden {
+    display: none !important;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+  }
+}
+
+

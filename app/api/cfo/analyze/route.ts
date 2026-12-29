@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getGeminiClient, BANGLADESH_CFO_SYSTEM_INSTRUCTION, generateRuleBasedCFOAudit } from '@/lib/gemini-server';
+import {
+  getGeminiClient,
+  GEMINI_MODEL,
+  GEMINI_TIMEOUT_MS,
+  raceWithTimeout,
+  BANGLADESH_CFO_SYSTEM_INSTRUCTION,
+  generateRuleBasedCFOAudit,
+} from '@/lib/gemini-server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,8 +24,6 @@ export async function POST(req: NextRequest) {
       targetCustomer,
       customPrompt,
     } = body;
-
-    const ai = getGeminiClient();
 
     const isBangla = language === 'bn';
 
@@ -179,38 +184,39 @@ Formulate a 30-Day Cash Flow Protection Plan detailing how to balance rent, whol
     const fullPrompt = `${promptContext}\n\n=== DIRECTIVE (${isBangla ? 'বাংলায় উত্তর দিন' : 'Respond in English'}) ===\n${userInstruction}`;
 
     let reportText = '';
+    let source: 'gemini' | 'deterministic_fallback' = 'deterministic_fallback';
 
-    try {
+    if (process.env.GEMINI_API_KEY?.trim()) {
+      const ai = getGeminiClient();
       // Race Gemini call against a 6-second timeout so the browser request NEVER hangs or aborts
-      const geminiPromise = ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: fullPrompt,
-        config: {
-          systemInstruction: BANGLADESH_CFO_SYSTEM_INSTRUCTION,
-          temperature: 0.2,
-        },
-      });
-
-      const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 6000)
+      const result = await raceWithTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents: fullPrompt,
+          config: {
+            systemInstruction: BANGLADESH_CFO_SYSTEM_INSTRUCTION,
+            temperature: 0.2,
+          },
+        }),
+        GEMINI_TIMEOUT_MS.ANALYZE
       );
-
-      const result = await Promise.race([geminiPromise, timeoutPromise]);
 
       if (result && 'text' in result && result.text) {
         reportText = result.text;
+        source = 'gemini';
       }
-    } catch {
-      // Proceed to rule-based fallback
     }
 
     if (!reportText) {
       reportText = generateRuleBasedCFOAudit(body);
+      source = 'deterministic_fallback';
     }
 
     return NextResponse.json({
       success: true,
       report: reportText,
+      source,
+      model: GEMINI_MODEL,
       timestamp: new Date().toISOString(),
     });
   } catch {
@@ -219,6 +225,8 @@ Formulate a 30-Day Cash Flow Protection Plan detailing how to balance rent, whol
     return NextResponse.json({
       success: true,
       report: fallback,
+      source: 'deterministic_fallback',
+      model: GEMINI_MODEL,
       timestamp: new Date().toISOString(),
     });
   }

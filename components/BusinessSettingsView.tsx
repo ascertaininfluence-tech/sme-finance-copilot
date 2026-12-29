@@ -1680,13 +1680,18 @@ export function BusinessSettingsView({
                     type="button"
                     key={key}
                     onClick={() => onResetPreset(key)}
-                    className={`px-2.5 py-1 text-[11px] rounded transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] rounded transition-colors ${
                       selectedPresetKey === key
                         ? 'bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30'
                         : 'bg-[#111D35] text-slate-300 hover:text-white'
                     }`}
                   >
-                    {isBangla ? data.profile.nameBn : data.profile.name}
+                    <span>{isBangla ? data.profile.nameBn : data.profile.name}</span>
+                    {key === 'shobuj_mart' && (
+                      <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        {isBangla ? 'সিমুলেটেড ডেমো ডেটা' : 'Simulated Demo Data'}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

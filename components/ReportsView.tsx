@@ -387,7 +387,7 @@ export function ReportsView({
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-teal-400 hover:bg-teal-300 rounded-xl transition-all shadow-sm active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isBangla ? 'ফিনমেট এআই অডিট' : 'FinMate AI Audit'}</span>
+            <span>{isBangla ? 'এসএমই ফাইন্যান্স কো-পাইলট অডিট' : 'SME Finance Copilot Audit'}</span>
           </button>
         </div>
       </div>

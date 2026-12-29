@@ -282,7 +282,7 @@ export const DICTIONARY = {
       payables: 'মহাজনের দেনা (সাপ্লায়ার)',
       budgets: 'বাজেট ও খরচ নিয়ন্ত্রণ',
       loan: 'ঋণ প্রস্তুতি ও সাশ্রয়িতা',
-      copilot: 'ফিনমেট (এআই সহকারী)',
+      copilot: 'এসএমই ফাইন্যান্স কো-পাইলট (এআই)',
       reports: 'আর্থিক রিপোর্ট ও স্টেটমেন্ট',
       notifications: 'নোটিফিকেশন ও অ্যালার্ট',
       settings: 'ব্যবসার সেটিংস',
@@ -292,23 +292,23 @@ export const DICTIONARY = {
       pnl: 'আর্থিক বিশ্লেষণ',
     },
 
-    // FinMate AI Copilot
-    finMate: {
-      assistantName: 'FinMate (ফিনমেট)',
+    // SME Finance Copilot AI
+    copilot: {
+      assistantName: 'SME Finance Copilot (এসএমই ফাইন্যান্স কো-পাইলট)',
       subtitle: 'জেমিনাই-চালিত এআই ফাইন্যান্সিয়াল অ্যাসিস্ট্যান্ট ও ভার্চুয়াল সিএফও',
-      badge: 'Gemini 3.8 Flash • Deterministic Math Grounded',
-      welcomeTitle: 'আসসালামু আলাইকুম! আমি ফিনমেট (FinMate)',
+      badge: 'Gemini 2.5 Flash • Deterministic Math Grounded',
+      welcomeTitle: 'আসসালামু আলাইকুম! আমি এসএমই ফাইন্যান্স কো-পাইলট',
       welcomeIntro: 'আমি আপনার ব্যবসার সার্বক্ষণিক এআই আর্থিক সহকারী। অনুমোদিত লেনদেন খাতা, লাভ-ক্ষতি, নগদ প্রবাহ, বাকির খাতা ও ঋণ সাশ্রয়িতার ভিত্তিতে নির্ভুল হিসাব ও নির্দেশনা প্রদানে নিয়োজিত।',
       suggestedQuestionsTitle: 'প্রস্তাবিত আর্থিক প্রশ্নাবলী (ক্লিক করে সরাসরি জানুন):',
-      inputPlaceholder: "ফিনমেটকে আর্থিক প্রশ্ন করুন (যেমন: 'আমাদের মাসিক নিট লাভ কত?', 'বাকির খাতার বকেয়া কীভাবে তুলব?')...",
+      inputPlaceholder: "এসএমই ফাইন্যান্স কো-পাইলটকে আর্থিক প্রশ্ন করুন (যেমন: 'আমাদের মাসিক নিট লাভ কত?', 'বাকির খাতার বকেয়া কীভাবে তুলব?')...",
       exportBrief: 'অডিট রিপোর্ট ডাউনলোড',
       copy: 'কপি করুন',
       copied: 'কপি হয়েছে',
       groundedNote: 'চলতি হিসাব ও অনুমোদিত লেজারের ভিত্তিতে যাচাইকৃত',
-      typingIndicator: 'ফিনমেট হিসাব যাচাই ও বিশ্লেষণ করছে...',
+      typingIndicator: 'এসএমই ফাইন্যান্স কো-পাইলট হিসাব যাচাই ও বিশ্লেষণ করছে...',
       retryButton: 'পুনরায় চেষ্টা করুন',
       clearHistory: 'চ্যাট মুছুন',
-      disclaimerNotice: 'বিধিবদ্ধ সতর্কবার্তা: ফিনমেট একটি আর্থিক পরামর্শক সহকারী; এটি সরাসরি ব্যাংক তহবিল স্থানান্তর করে না এবং এর মূল্যায়ন কোনো অফিশিয়াল ব্যাংক সিআইবি (CIB) ক্রেডিট রিপোর্ট নয়।',
+      disclaimerNotice: 'বিধিবদ্ধ সতর্কবার্তা: এসএমই ফাইন্যান্স কো-পাইলট একটি আর্থিক পরামর্শক সহকারী; এটি সরাসরি ব্যাংক তহবিল স্থানান্তর করে না এবং এর মূল্যায়ন কোনো অফিশিয়াল ব্যাংক সিআইবি (CIB) ক্রেডিট রিপোর্ট নয়।',
       sections: {
         conciseAnswer: '১. সংক্ষিপ্ত উত্তর (Executive Summary)',
         figures: '২. সংশ্লিষ্ট সংখ্যা ও হিসাব (Relevant Figures)',
@@ -461,7 +461,7 @@ export const DICTIONARY = {
       payables: 'Suppliers & Payables',
       budgets: 'Budgets & Limits',
       loan: 'Loan Readiness',
-      copilot: 'FinMate (AI Copilot)',
+      copilot: 'SME Finance Copilot (AI)',
       reports: 'Reports & Statements',
       notifications: 'Notifications & Alerts',
       settings: 'Business Settings',
@@ -471,23 +471,23 @@ export const DICTIONARY = {
       pnl: 'Analytics & Margins',
     },
 
-    // FinMate AI Copilot
-    finMate: {
-      assistantName: 'FinMate',
+    // SME Finance Copilot AI
+    copilot: {
+      assistantName: 'SME Finance Copilot',
       subtitle: 'Gemini-Powered AI Financial Assistant & Virtual CFO',
-      badge: 'Gemini 3.8 Flash • Deterministic Math Grounded',
-      welcomeTitle: 'Good day! I am FinMate',
+      badge: 'Gemini 2.5 Flash • Deterministic Math Grounded',
+      welcomeTitle: 'Good day! I am SME Finance Copilot',
       welcomeIntro: 'Your 24/7 Virtual CFO. I evaluate authorized business transactions, profitability, cash flow, customer dues, supplier payments, expenses, and loan affordability with deterministic precision.',
       suggestedQuestionsTitle: 'Suggested Financial Inquiries (Click to run):',
-      inputPlaceholder: "Ask FinMate any financial question (e.g. 'What is our net margin?', 'How to recover customer dues?')...",
+      inputPlaceholder: "Ask SME Finance Copilot any financial question (e.g. 'What is our net margin?', 'How to recover customer dues?')...",
       exportBrief: 'Export Audit Brief',
       copy: 'Copy',
       copied: 'Copied',
       groundedNote: 'Grounded in active ledger & verified transaction records',
-      typingIndicator: 'FinMate is deliberating and cross-checking records...',
+      typingIndicator: 'SME Finance Copilot is deliberating and cross-checking records...',
       retryButton: 'Retry Query',
       clearHistory: 'Clear History',
-      disclaimerNotice: 'Regulatory Notice: FinMate is an advisory copilot; it does not execute automated banking wire transfers, and its assessments do not represent an official CIB credit score.',
+      disclaimerNotice: 'Regulatory Notice: SME Finance Copilot is an advisory copilot; it does not execute automated banking wire transfers, and its assessments do not represent an official CIB credit score.',
       sections: {
         conciseAnswer: '1. Concise Executive Answer',
         figures: '2. Relevant Figures & Metrics',

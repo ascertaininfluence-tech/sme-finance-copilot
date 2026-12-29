@@ -1,5 +1,6 @@
 import { AppSettings, BusinessProfile, Transaction, PaymentMethod, ExpenseCategory } from './types';
 import { Language } from './i18n';
+import { LEGAL_DISCLAIMER_BN, LEGAL_DISCLAIMER_EN } from './legal-disclaimer';
 
 // ============================================================================
 // 1. SPREADSHEET FORMULA INJECTION SANITIZATION (OWASP CSV ESCAPING)
@@ -89,7 +90,19 @@ export function generateTransactionsCSV(transactions: Transaction[]): string {
     ].join(',');
   });
 
-  return BOM + [headerLine, ...dataLines].join('\r\n');
+  const disclaimerEnRow = [
+    sanitizeCSVField('DISCLAIMER (EN)'),
+    sanitizeCSVField(LEGAL_DISCLAIMER_EN),
+    ...Array(Math.max(0, headers.length - 2)).fill('""'),
+  ].join(',');
+
+  const disclaimerBnRow = [
+    sanitizeCSVField('DISCLAIMER (BN)'),
+    sanitizeCSVField(LEGAL_DISCLAIMER_BN),
+    ...Array(Math.max(0, headers.length - 2)).fill('""'),
+  ].join(',');
+
+  return BOM + [headerLine, ...dataLines, disclaimerEnRow, disclaimerBnRow].join('\r\n');
 }
 
 /**
@@ -99,8 +112,10 @@ export function generateTransactionsCSV(transactions: Transaction[]): string {
  */
 export function buildStructuredCsv(
   headers: string[],
-  rows: (string | number | boolean | null | undefined)[][]
+  rows: (string | number | boolean | null | undefined)[][],
+  options: { includeDisclaimer?: boolean } = {}
 ): string {
+  const { includeDisclaimer = true } = options;
   const BOM = '\uFEFF';
   const colCount = headers.length;
   const headerLine = headers.map(sanitizeCSVField).join(',');
@@ -116,7 +131,21 @@ export function buildStructuredCsv(
     return sanitizeCSVField(val);
   };
 
-  const dataLines = rows.map((row) => {
+  const rowsWithFooter = includeDisclaimer && colCount >= 2
+    ? [
+        ...rows,
+        ['DISCLAIMER (EN)', LEGAL_DISCLAIMER_EN],
+        ['DISCLAIMER (BN)', LEGAL_DISCLAIMER_BN],
+      ]
+    : includeDisclaimer && colCount === 1
+      ? [
+          ...rows,
+          [LEGAL_DISCLAIMER_EN],
+          [LEGAL_DISCLAIMER_BN],
+        ]
+      : rows;
+
+  const dataLines = rowsWithFooter.map((row) => {
     const normalized: string[] = [];
     for (let i = 0; i < colCount; i++) {
       normalized.push(formatCell(row[i]));

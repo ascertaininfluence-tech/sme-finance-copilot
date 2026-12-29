@@ -19,10 +19,12 @@ import {
   Check,
   Zap,
   Plus,
+  FlaskConical,
 } from 'lucide-react';
 import { BusinessProfile } from '@/lib/types';
 import { Language, DICTIONARY, formatTaka } from '@/lib/i18n';
 import { PRESETS } from '@/lib/presets';
+import { getWorkspaceDataModeMeta, PRIMARY_DEMO_WORKSPACE_ID } from '@/lib/db/auth-helper';
 
 interface SidebarProps {
   activeTab: string;
@@ -72,6 +74,7 @@ export function Sidebar({
   const isBangla = language === 'bn';
 
   const [isStoreMenuOpen, setIsStoreMenuOpen] = useState(false);
+  const activeWorkspaceMode = getWorkspaceDataModeMeta(selectedPresetKey || profile.id);
 
   // Grouped Navigation Items (All 12 Requested Pages)
   const navSections: NavSection[] = [
@@ -189,9 +192,16 @@ export function Sidebar({
 
       {/* 2. Active Business Selector Card */}
       <div className="p-2.5 mx-3 my-2.5 rounded-xl bg-[#0C1527] border border-[#1E3A5F]/40 relative">
-        <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1 flex items-center justify-between">
+        <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1 flex items-center justify-between gap-1">
           <span>{isBangla ? 'সক্রিয় ব্যবসা' : 'Active SME'}</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+          {activeWorkspaceMode.isSimulatedDemo ? (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 normal-case tracking-normal whitespace-nowrap">
+              <FlaskConical className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
+              <span>{isBangla ? activeWorkspaceMode.shortBadgeBn : activeWorkspaceMode.badgeLabelEn}</span>
+            </span>
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+          )}
         </div>
 
         <button
@@ -241,8 +251,9 @@ export function Sidebar({
               </>
             )}
 
-            <div className="text-[10px] text-slate-400 px-2 py-1 font-semibold uppercase">
-              {isBangla ? 'ডেমো ব্যবসা পরিবর্তন করুন' : 'Demo Workspaces'}
+            <div className="text-[10px] text-amber-300/90 px-2 py-1 font-semibold uppercase flex items-center gap-1">
+              <FlaskConical className="w-3 h-3 text-amber-400" aria-hidden="true" />
+              <span>{isBangla ? 'সিমুলেটেড ডেমো ডেটা' : 'Simulated Demo Data'}</span>
             </div>
             {Object.entries(PRESETS).map(([key, data]) => (
               <button
@@ -251,13 +262,20 @@ export function Sidebar({
                   onSelectPreset(key);
                   setIsStoreMenuOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-lg transition-colors text-left ${
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-lg transition-colors text-left ${
                   selectedPresetKey === key
                     ? 'bg-teal-500/10 text-teal-300 font-semibold'
                     : 'text-slate-300 hover:bg-[#132240] hover:text-white'
                 }`}
               >
-                <span className="truncate">{isBangla ? data.profile.nameBn : data.profile.name}</span>
+                <span className="truncate flex items-center gap-1.5">
+                  <span className="truncate">{isBangla ? data.profile.nameBn : data.profile.name}</span>
+                  {key === PRIMARY_DEMO_WORKSPACE_ID && (
+                    <span className="shrink-0 px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      {isBangla ? 'ডেমো' : 'Demo'}
+                    </span>
+                  )}
+                </span>
                 {selectedPresetKey === key && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
               </button>
             ))}

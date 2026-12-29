@@ -16,9 +16,11 @@ import {
   Database,
   Sun,
   Moon,
+  FlaskConical,
 } from 'lucide-react';
 import { BusinessProfile } from '@/lib/types';
 import { Language, DICTIONARY } from '@/lib/i18n';
+import { getWorkspaceDataModeMeta } from '@/lib/db/auth-helper';
 
 interface TopNavbarProps {
   activeTab: string;
@@ -35,6 +37,7 @@ interface TopNavbarProps {
   overdueCount: number;
   onNavigateTab?: (tab: string) => void;
   onOpenDbModal?: () => void;
+  selectedPresetKey?: string;
 }
 
 export function TopNavbar({
@@ -52,12 +55,15 @@ export function TopNavbar({
   overdueCount,
   onNavigateTab,
   onOpenDbModal,
+  selectedPresetKey,
 }: TopNavbarProps) {
   const t = DICTIONARY[language];
   const isBangla = language === 'bn';
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  const workspaceMode = getWorkspaceDataModeMeta(selectedPresetKey || profile.id);
 
   // Tab title mapping for breadcrumbs
   const tabTitle = t.tabs[activeTab as keyof typeof t.tabs] || activeTab;
@@ -74,6 +80,24 @@ export function TopNavbar({
           <span className="text-slate-300 font-medium truncate max-w-[140px] sm:max-w-xs">
             {isBangla ? profile.nameBn : profile.name}
           </span>
+          {workspaceMode.isSimulatedDemo && (
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/35 whitespace-nowrap shrink-0"
+              title={
+                isBangla
+                  ? 'এই প্রোফাইলের তথ্য সিমুলেটেড ডেমো ডেটা হিসেবে দেখানো হচ্ছে'
+                  : 'This workspace displays simulated demo data for evaluation'
+              }
+            >
+              <FlaskConical className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {isBangla ? workspaceMode.badgeLabelBn : workspaceMode.badgeLabelEn}
+              </span>
+              <span className="sm:hidden">
+                {isBangla ? workspaceMode.shortBadgeBn : 'Demo'}
+              </span>
+            </span>
+          )}
           <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0 hidden sm:inline" />
           <span className="text-teal-400 font-bold hidden sm:inline truncate">
             {tabTitle}
@@ -264,6 +288,12 @@ export function TopNavbar({
                     {profile.ownerName ? `${profile.ownerName} · ` : ''}
                     {profile.location} · {profile.currency}
                   </div>
+                  {workspaceMode.isSimulatedDemo && (
+                    <span className="mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <FlaskConical className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
+                      <span>{isBangla ? workspaceMode.badgeLabelBn : workspaceMode.badgeLabelEn}</span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="space-y-1 text-xs">

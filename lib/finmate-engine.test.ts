@@ -1,14 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
-  generateDeterministicFinMateReply,
+  generateDeterministicCopilotReply,
   getAuthorizedTransactionsSummary,
-  FinMateContext,
+  CopilotContext,
 } from './finmate-engine';
-import { formatFinMateMarkdown } from './gemini-server';
+import {
+  formatCopilotMarkdown,
+  generateRuleBasedCFOAudit,
+  GEMINI_MODEL,
+  GEMINI_TIMEOUT_MS,
+  raceWithTimeout,
+} from './gemini-server';
 import { BusinessProfile, Transaction, CustomerDue, SupplierPayable } from './types';
 import { calculateFinancialHealth } from './finance-engine';
 
-describe('FinMate Financial Assistant Engine', () => {
+describe('SME Finance Copilot Assistant Engine', () => {
   const sampleProfile: BusinessProfile = {
     id: 'sme-test-1',
     name: 'Al-Madina General Store',
@@ -111,7 +117,7 @@ describe('FinMate Financial Assistant Engine', () => {
 
   const metrics = calculateFinancialHealth(sampleProfile, sampleTransactions, sampleDues, samplePayables);
 
-  const context: FinMateContext = {
+  const context: CopilotContext = {
     profile: sampleProfile,
     metrics,
     transactions: sampleTransactions,
@@ -134,7 +140,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers loan affordability inquiries in Bangla with all 6 mandatory sections', () => {
-    const reply = generateDeterministicFinMateReply('আমরা কি ৫,০০,০০০ টাকার এসএমই ব্যাংক ঋণ নিতে পারি?', context, 'bn');
+    const reply = generateDeterministicCopilotReply('আমরা কি ৫,০০,০০০ টাকার এসএমই ব্যাংক ঋণ নিতে পারি?', context, 'bn');
 
     expect(reply.category).toBe('loan');
     expect(reply.conciseAnswer).toBeTruthy();
@@ -162,7 +168,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers loan affordability inquiries in English with all 6 mandatory sections', () => {
-    const reply = generateDeterministicFinMateReply('Can we afford a 500k loan EMI for our business?', context, 'en');
+    const reply = generateDeterministicCopilotReply('Can we afford a 500k loan EMI for our business?', context, 'en');
 
     expect(reply.category).toBe('loan');
     expect(reply.conciseAnswer).toContain('Debt Service Coverage Ratio');
@@ -174,7 +180,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers customer dues (Bakir Khata) questions identifying overdue amounts and debtors', () => {
-    const reply = generateDeterministicFinMateReply('বাকির খাতার বকেয়া টাকা কত এবং কাদের কাছে আটকে আছে?', context, 'bn');
+    const reply = generateDeterministicCopilotReply('বাকির খাতার বকেয়া টাকা কত এবং কাদের কাছে আটকে আছে?', context, 'bn');
 
     expect(reply.category).toBe('dues');
     expect(reply.conciseAnswer).toContain('বাকির খাতা');
@@ -184,7 +190,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers cash flow and runway inquiries with deterministic projections', () => {
-    const reply = generateDeterministicFinMateReply('আমাদের ক্যাশ রানওয়ে কত দিন এবং ৩০ দিনের সমাপনী ব্যালেন্স কত?', context, 'bn');
+    const reply = generateDeterministicCopilotReply('আমাদের ক্যাশ রানওয়ে কত দিন এবং ৩০ দিনের সমাপনী ব্যালেন্স কত?', context, 'bn');
 
     expect(reply.category).toBe('cashflow');
     expect(reply.figures.some((f) => f.label.includes('তরল নগদ'))).toBe(true);
@@ -193,7 +199,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers supplier payables questions detailing obligations and coverage', () => {
-    const reply = generateDeterministicFinMateReply('মহাজনদের কত দেনা আছে এবং বর্তমান ক্যাশ দিয়ে কীভাবে শোধ করব?', context, 'bn');
+    const reply = generateDeterministicCopilotReply('মহাজনদের কত দেনা আছে এবং বর্তমান ক্যাশ দিয়ে কীভাবে শোধ করব?', context, 'bn');
 
     expect(reply.category).toBe('payables');
     expect(reply.figures.some((f) => f.label.includes('মহাজন'))).toBe(true);
@@ -201,7 +207,7 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers expense and budget inquiries analyzing spending drivers', () => {
-    const reply = generateDeterministicFinMateReply('আমাদের খরচের খাতগুলো কী এবং বাজেট কেমন চলছে?', context, 'bn');
+    const reply = generateDeterministicCopilotReply('আমাদের খরচের খাতগুলো কী এবং বাজেট কেমন চলছে?', context, 'bn');
 
     expect(reply.category).toBe('expenses');
     expect(reply.figures.some((f) => f.label.includes('পরিচালন ব্যয়'))).toBe(true);
@@ -209,16 +215,16 @@ describe('FinMate Financial Assistant Engine', () => {
   });
 
   it('answers profitability inquiries calculating gross and net margins', () => {
-    const reply = generateDeterministicFinMateReply('What is our monthly net profit and margin?', context, 'en');
+    const reply = generateDeterministicCopilotReply('What is our monthly net profit and margin?', context, 'en');
 
     expect(reply.category).toBe('profitability');
     expect(reply.figures.some((f) => f.label.includes('Net Operating Profit'))).toBe(true);
     expect(reply.calculationExplanation).toContain('Net Margin');
   });
 
-  it('formats FinMate structured answers into Markdown with distinct sections', () => {
-    const reply = generateDeterministicFinMateReply('আমরা কি ঋণ নিতে পারি?', context, 'bn');
-    const md = formatFinMateMarkdown(reply, 'bn');
+  it('formats SME Finance Copilot structured answers into Markdown with distinct sections', () => {
+    const reply = generateDeterministicCopilotReply('আমরা কি ঋণ নিতে পারি?', context, 'bn');
+    const md = formatCopilotMarkdown(reply, 'bn');
 
     expect(md).toContain('#### ১. সংক্ষিপ্ত উত্তর');
     expect(md).toContain('#### ২. সংশ্লিষ্ট সংখ্যা ও হিসাব');
@@ -227,6 +233,43 @@ describe('FinMate Financial Assistant Engine', () => {
     expect(md).toContain('#### ৫. বাস্তবসম্মত পরবর্তী পদক্ষেপ');
     expect(md).toContain('#### ৬. গুরুত্বপূর্ণ সীমাবদ্ধতা ও সতর্কতা');
     expect(md).toContain('| **');
-    expect(md).toContain('`🟢 প্রকৃত রেকর্ড (Actual)`');
+    expect(md).toContain('`🟢 [ACTUAL] প্রকৃত রেকর্ড`');
+    expect(md).toContain('[ASSUMPTION]');
+    expect(md).toContain('[FORECAST]');
+    expect(md).toContain('[RECOMMENDATION]');
+  });
+
+  it('uses stable gemini-2.5-flash model and 6000ms-7000ms fallback timeout window', async () => {
+    expect(GEMINI_MODEL).toBe('gemini-2.5-flash');
+    expect(GEMINI_TIMEOUT_MS.ANALYZE).toBeGreaterThanOrEqual(6000);
+    expect(GEMINI_TIMEOUT_MS.ANALYZE).toBeLessThanOrEqual(7000);
+    expect(GEMINI_TIMEOUT_MS.CHAT).toBeGreaterThanOrEqual(6000);
+    expect(GEMINI_TIMEOUT_MS.CHAT).toBeLessThanOrEqual(7000);
+
+    const timedOut = await raceWithTimeout(
+      new Promise<string>((resolve) => setTimeout(() => resolve('late'), 200)),
+      20
+    );
+    expect(timedOut).toBeNull();
+
+    const failed = await raceWithTimeout(Promise.reject(new Error('boom')), 200);
+    expect(failed).toBeNull();
+
+    const fast = await raceWithTimeout(Promise.resolve('ok'), 200);
+    expect(fast).toBe('ok');
+  });
+
+  it('labels deterministic CFO audit fallback figures with [ACTUAL], [ASSUMPTION], [FORECAST], and [RECOMMENDATION]', () => {
+    const enAudit = generateRuleBasedCFOAudit({ language: 'en', profile: sampleProfile, metrics });
+    expect(enAudit).toContain('[ACTUAL]');
+    expect(enAudit).toContain('[ASSUMPTION]');
+    expect(enAudit).toContain('[FORECAST]');
+    expect(enAudit).toContain('[RECOMMENDATION]');
+
+    const bnAudit = generateRuleBasedCFOAudit({ language: 'bn', profile: sampleProfile, metrics });
+    expect(bnAudit).toContain('[ACTUAL]');
+    expect(bnAudit).toContain('[ASSUMPTION]');
+    expect(bnAudit).toContain('[FORECAST]');
+    expect(bnAudit).toContain('[RECOMMENDATION]');
   });
 });

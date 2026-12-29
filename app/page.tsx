@@ -40,6 +40,8 @@ import { ModalPaymentReminder } from '@/components/ModalPaymentReminder';
 import { ModalAddDue } from '@/components/ModalAddDue';
 import { ModalAddTransaction } from '@/components/ModalAddTransaction';
 import { DatabaseStatusModal } from '@/components/DatabaseStatusModal';
+import LegalDisclaimer from '@/components/LegalDisclaimer';
+import { getWorkspaceDataModeMeta } from '@/lib/db/auth-helper';
 import { Building2, Plus, BookOpen, FlaskConical, RotateCcw, CheckCircle2, Database } from 'lucide-react';
 
 const VALID_TABS = [
@@ -867,6 +869,7 @@ export default function Home() {
           overdueCount={overdueCount}
           onNavigateTab={handleTabChange}
           onOpenDbModal={() => setIsDbModalOpen(true)}
+          selectedPresetKey={selectedPresetKey}
         />
 
         {/* Workspace Container */}
@@ -884,15 +887,19 @@ export default function Home() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {PRESETS[selectedPresetKey] ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        {isBangla ? 'কাল্পনিক ডেমো ব্যবসা' : 'Fictional Demo Workspace'}
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        {isBangla ? 'কাস্টম ব্যবসা প্রোফাইল' : 'Custom Business Profile'}
-                      </span>
-                    )}
+                    {(() => {
+                      const modeMeta = getWorkspaceDataModeMeta(selectedPresetKey || profile.id);
+                      return modeMeta.isSimulatedDemo || PRESETS[selectedPresetKey] ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/35">
+                          <FlaskConical className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                          <span>{isBangla ? modeMeta.badgeLabelBn : modeMeta.badgeLabelEn}</span>
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          {isBangla ? modeMeta.badgeLabelBn : modeMeta.badgeLabelEn}
+                        </span>
+                      );
+                    })()}
                     <button
                       onClick={() => setIsDbModalOpen(true)}
                       className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-teal-500/10 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 transition-colors flex items-center gap-1 cursor-pointer"
@@ -988,13 +995,16 @@ export default function Home() {
                 })}
                 <button
                   onClick={() => handleSelectPreset('shobuj_mart')}
-                  className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap font-medium flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap font-medium flex items-center gap-1.5 ${
                     selectedPresetKey === 'shobuj_mart'
                       ? 'bg-teal-500/25 text-teal-300 font-bold border border-teal-500/40 shadow-sm'
                       : 'bg-[#111D35] text-slate-300 hover:text-white'
                   }`}
                 >
                   <span>⭐ {isBangla ? 'সবুজ মার্ট (Shobuj Mart)' : 'Shobuj Mart'}</span>
+                  <span className="px-1 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    {isBangla ? 'ডেমো' : 'Simulated Demo Data'}
+                  </span>
                 </button>
                 <button
                   onClick={() => handleSelectPreset('bhai_bhai_store')}
@@ -1251,15 +1261,18 @@ export default function Home() {
 
       {/* Desktop Footer */}
       <footer className="mt-auto border-t border-slate-900 bg-slate-950 py-4 px-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-400">SME Finance Copilot</span>
-            <span>·</span>
-            <span>{t.tagline}</span>
+        <div className="max-w-7xl mx-auto space-y-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-400">SME Finance Copilot</span>
+              <span>·</span>
+              <span>{t.tagline}</span>
+            </div>
+            <span className="text-slate-600">
+              {isBangla ? 'বাংলাদেশের ক্ষুদ্র ও মাঝারি ব্যবসার আর্থিক সহায়তায় নির্মিত' : 'Built for Micro, Small & Medium Enterprises in Bangladesh'}
+            </span>
           </div>
-          <span className="text-slate-600">
-            {isBangla ? 'বাংলাদেশের ক্ষুদ্র ও মাঝারি ব্যবসার আর্থিক সহায়তায় নির্মিত' : 'Built for Micro, Small & Medium Enterprises in Bangladesh'}
-          </span>
+          <LegalDisclaimer language={language} variant="footer" showBothLanguages />
         </div>
       </footer>
       </div>

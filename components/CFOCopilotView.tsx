@@ -8,7 +8,7 @@ import {
   SupplierPayable,
   Transaction,
   ChatMessage,
-  FinMateStructuredAnswer,
+  CopilotStructuredAnswer,
 } from '@/lib/types';
 import { Language, DICTIONARY, formatTaka } from '@/lib/i18n';
 import {
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import LegalDisclaimer from '@/components/LegalDisclaimer';
 
 interface CFOCopilotViewProps {
   profile: BusinessProfile;
@@ -57,16 +58,16 @@ export function CFOCopilotView({
 }: CFOCopilotViewProps) {
   const isBangla = language === 'bn';
   const t = DICTIONARY[language];
-  const fm = t.finMate;
+  const fm = t.copilot;
 
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('all');
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
-      id: 'welcome-finmate',
+      id: 'welcome-copilot',
       role: 'assistant',
       content: isBangla
         ? `#### ১. সংক্ষিপ্ত উত্তর (Executive Summary)
-আসসালামু আলাইকুম! আমি **ফিনমেট (FinMate)** — আপনার সার্বক্ষণিক এআই আর্থিক সহকারী ও ভার্চুয়াল সিএফও। **${profile.nameBn || profile.name}**-এর বর্তমান অনুমোদিত হিসাব খাতা ও লেনদেনের সার্বিক পর্যালোচনা সম্পন্ন করেছি।
+আসসালামু আলাইকুম! আমি **এসএমই ফাইন্যান্স কো-পাইলট (SME Finance Copilot)** — আপনার সার্বক্ষণিক এআই আর্থিক সহকারী ও ভার্চুয়াল সিএফও। **${profile.nameBn || profile.name}**-এর বর্তমান অনুমোদিত হিসাব খাতা ও লেনদেনের সার্বিক পর্যালোচনা সম্পন্ন করেছি।
 
 #### ২. সংশ্লিষ্ট সংখ্যা ও হিসাব (Key Figures)
 | আর্থিক সূচক ও বিবরণ | পরিমাণ | তথ্যের প্রকৃতি | প্রাসঙ্গিক নোট |
@@ -90,11 +91,11 @@ export function CFOCopilotView({
 3. অতিরিক্ত বিকাশ ও নগদ ক্যাশআউট চার্জ (১.৮৫%) বাঁচাতে সরাসরি ডিজিটাল টু ডিজিটাল পেমেন্ট চ্যানেল ব্যবহার করুন।
 
 #### ৬. গুরুত্বপূর্ণ সীমাবদ্ধতা ও সতর্কতা (Important Limitations)
-- ⚠️ ফিনমেট কোনো ব্যাংকের অনুমোদনকারী কর্তৃপক্ষ নয় এবং এর মূল্যায়ন কোনো অফিশিয়াল বাংলাদেশ ব্যাংক সিআইবি (CIB) ক্রেডিট রিপোর্ট নয়।
-- ⚠️ ফিনমেট সরাসরি আপনার ব্যাংক অ্যাকাউন্ট থেকে অর্থ স্থানান্তর বা উত্তোলন করতে পারে না।
+- ⚠️ এসএমই ফাইন্যান্স কো-পাইলট কোনো ব্যাংকের অনুমোদনকারী কর্তৃপক্ষ নয় এবং এর মূল্যায়ন কোনো অফিশিয়াল বাংলাদেশ ব্যাংক সিআইবি (CIB) ক্রেডিট রিপোর্ট নয়।
+- ⚠️ এসএমই ফাইন্যান্স কো-পাইলট সরাসরি আপনার ব্যাংক অ্যাকাউন্ট থেকে অর্থ স্থানান্তর বা উত্তোলন করতে পারে না।
 - ⚠️ হিসাবসমূহ সম্পূর্ণভাবে সফটওয়্যারে এন্ট্রি করা অনুমোদিত হিসাবের ওপর নির্ভরশীল।`
         : `#### 1. Concise Executive Answer
-Good day! I am **FinMate**, your Gemini-powered AI Financial Assistant & Virtual CFO for **${profile.name}**. I have verified your active ledger, transactions, working capital balances, and credit registers.
+Good day! I am **SME Finance Copilot**, your Gemini-powered AI Financial Assistant & Virtual CFO for **${profile.name}**. I have verified your active ledger, transactions, working capital balances, and credit registers.
 
 #### 2. Relevant Figures & Metrics
 | Financial Metric | Value | Nature of Data | Context / Note |
@@ -118,8 +119,8 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
 3. Eliminate direct MFS cashout fees (1.85%) by switching to peer-to-peer digital vendor payouts.
 
 #### 6. Important Limitations & Disclaimers
-- ⚠️ FinMate is an advisory system and does not constitute an official banking approval or Bangladesh Bank CIB credit rating.
-- ⚠️ FinMate cannot execute automated bank transfers or fund withdrawals on your behalf.
+- ⚠️ SME Finance Copilot is an advisory system and does not constitute an official banking approval or Bangladesh Bank CIB credit rating.
+- ⚠️ SME Finance Copilot cannot execute automated bank transfers or fund withdrawals on your behalf.
 - ⚠️ All computations rely exclusively on authorized data logged in your business ledger.`,
       timestamp: isBangla ? 'স্বাগতম ব্রিফিং' : 'Initial Briefing',
     },
@@ -142,7 +143,7 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
     scrollToBottom();
   }, [messages, isGenerating]);
 
-  // Execute query against server-side FinMate API
+  // Execute query against server-side SME Finance Copilot API
   const executeQuery = useCallback(
     async (text: string) => {
       if (!text.trim() || isGenerating) return;
@@ -165,7 +166,7 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
           content: m.content,
         }));
 
-        const res = await fetch('/api/finmate/chat', {
+        const res = await fetch('/api/cfo/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -189,18 +190,18 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
             role: 'assistant',
             content: data.reply,
             timestamp: new Date().toLocaleTimeString(),
-            structuredData: data.structuredAnswer as FinMateStructuredAnswer,
+            structuredData: data.structuredAnswer as CopilotStructuredAnswer,
           };
           setMessages((prev) => [...prev, asstMsg]);
         } else {
           setErrorText(data.error || (isBangla ? 'উত্তর পেতে সমস্যা হয়েছে।' : 'Failed to retrieve response.'));
         }
       } catch (err: any) {
-        console.error('FinMate fetch error:', err);
+        console.error('SME Finance Copilot fetch error:', err);
         setErrorText(
           isBangla
             ? 'সার্ভারের সাথে সংযোগে সাময়িক সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-            : 'Temporary connection failure with the FinMate engine. Please retry.'
+            : 'Temporary connection failure with the SME Finance Copilot engine. Please retry.'
         );
       } finally {
         setIsGenerating(false);
@@ -234,13 +235,13 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
 
   const downloadFullBrief = () => {
     const text = messages
-      .map((m) => `## ${m.role === 'user' ? 'USER' : 'FINMATE'} (${m.timestamp})\n\n${m.content}\n\n---\n`)
+      .map((m) => `## ${m.role === 'user' ? 'USER' : 'SME FINANCE COPILOT'} (${m.timestamp})\n\n${m.content}\n\n---\n`)
       .join('\n');
     const blob = new Blob([text], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `FinMate-Financial-Brief-${profile.id || 'SME'}.md`;
+    a.download = `SME-Finance-Copilot-Brief-${profile.id || 'SME'}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -256,7 +257,7 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
 
   return (
     <div className="flex flex-col h-[82vh] rounded-2xl bg-slate-900/70 border border-slate-800 overflow-hidden font-sans shadow-2xl">
-      {/* FinMate Header */}
+      {/* SME Finance Copilot Header */}
       <div className="px-5 py-3.5 border-b border-slate-800 bg-slate-950/80 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-inner">
@@ -357,7 +358,7 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
                 ) : (
                   <span className="flex items-center gap-1 text-emerald-400 font-semibold">
                     <Sparkles className="w-3 h-3" />
-                    <span>FinMate</span>
+                    <span>SME Finance Copilot</span>
                   </span>
                 )}
                 <span>·</span>
@@ -458,13 +459,19 @@ Net Profit = Gross Revenue - (COGS + OpEx). Cash Runway = Liquid Cash ÷ Daily O
             disabled={isGenerating || !inputValue.trim()}
             className="px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-slate-950 font-bold text-sm transition-all flex items-center gap-2 shrink-0 shadow-md hover:shadow-emerald-500/20"
           >
-            <span>{isBangla ? 'জিজ্ঞাসা করুন' : 'Ask FinMate'}</span>
+            <span>{isBangla ? 'জিজ্ঞাসা করুন' : 'Ask Copilot'}</span>
             <Send className="w-4 h-4" />
           </button>
         </form>
         <p className="mt-2 text-[11px] text-slate-500 text-center">
           {fm.disclaimerNotice}
         </p>
+        <LegalDisclaimer
+          language={language}
+          variant="panel"
+          showBothLanguages
+          className="mt-3"
+        />
       </div>
     </div>
   );

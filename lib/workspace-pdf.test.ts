@@ -10,6 +10,11 @@ import {
   SUPPORTED_CURRENCIES,
   getCurrencyMeta,
 } from './i18n';
+import {
+  getLegalDisclaimerText,
+  LEGAL_DISCLAIMER_BN,
+  LEGAL_DISCLAIMER_EN,
+} from './legal-disclaimer';
 
 function createMemoryStorage(): Storage {
   let store: Record<string, string> = {};
@@ -371,5 +376,11 @@ describe('Business Profile Extended Fields & Application Settings', () => {
     expect(csv).toContain('#3b82f6');
     expect(csv).toContain('C$');
     expect(csv).toContain('2026-09-01 -> 2026-09-30');
+    expect(csv).toContain(LEGAL_DISCLAIMER_EN);
+    expect(csv).toContain(LEGAL_DISCLAIMER_BN);
+    expect(getLegalDisclaimerText('en')).toBe(
+      'Legal & Trademark Disclaimer: bKash, Nagad, and Rocket are registered trademarks of their respective owners. SME Finance Copilot is an independent financial analytics tool and is not officially affiliated with or endorsed by these providers. Financial outputs are informational only and not certified accounting or legal advice. Preset profiles (e.g., Shobuj Mart) represent simulated demo data.'
+    );
+    expect(getLegalDisclaimerText('bn')).toBe(LEGAL_DISCLAIMER_BN);
   });
 });

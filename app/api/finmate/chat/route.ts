@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   getGeminiClient,
-  FINMATE_SYSTEM_INSTRUCTION,
-  formatFinMateMarkdown,
+  GEMINI_MODEL,
+  GEMINI_TIMEOUT_MS,
+  raceWithTimeout,
+  COPILOT_SYSTEM_INSTRUCTION,
+  formatCopilotMarkdown,
   generateRuleBasedCFOChat,
 } from '@/lib/gemini-server';
-import { generateDeterministicFinMateReply } from '@/lib/finmate-engine';
+import { generateDeterministicCopilotReply } from '@/lib/finmate-engine';
 import { PRESETS } from '@/lib/presets';
 import { calculateFinancialHealth } from '@/lib/finance-engine';
 
@@ -43,7 +46,7 @@ export async function POST(req: NextRequest) {
     const lang = isBangla ? 'bn' : 'en';
 
     // 1. Compute exact deterministic ground-truth financial figures using application code
-    const deterministicStructuredAnswer = generateDeterministicFinMateReply(
+    const deterministicStructuredAnswer = generateDeterministicCopilotReply(
       message,
       {
         profile,
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
       lang
     );
 
-    const deterministicMarkdown = formatFinMateMarkdown(deterministicStructuredAnswer, lang);
+    const deterministicMarkdown = formatCopilotMarkdown(deterministicStructuredAnswer, lang);
 
     // 2. Format grounding context for Gemini
     const financialContext = `
@@ -105,9 +108,10 @@ ${deterministicStructuredAnswer.importantLimitations.map((l) => `  * ${l}`).join
 `;
 
     let reply = '';
-    const ai = getGeminiClient();
+    let source: 'gemini' | 'deterministic_fallback' = 'deterministic_fallback';
 
-    try {
+    if (process.env.GEMINI_API_KEY?.trim()) {
+      const ai = getGeminiClient();
       const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
 
       if (history.length === 0) {
@@ -115,7 +119,7 @@ ${deterministicStructuredAnswer.importantLimitations.map((l) => `  * ${l}`).join
           role: 'user',
           parts: [
             {
-              text: `${financialContext}\n\nUser Question:\n${message}\n\nPlease formulate the response adhering strictly to the 6 mandatory sections (Concise Answer, Relevant Figures table with ACTUAL/ASSUMPTION/FORECAST/RECOMMENDATION badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
+              text: `${financialContext}\n\nUser Question:\n${message}\n\nPlease formulate the response adhering strictly to the 6 mandatory sections (Concise Answer, Relevant Figures table with [ACTUAL]/[ASSUMPTION]/[FORECAST]/[RECOMMENDATION] badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
             },
           ],
         });
@@ -142,45 +146,45 @@ ${deterministicStructuredAnswer.importantLimitations.map((l) => `  * ${l}`).join
           role: 'user',
           parts: [
             {
-              text: `${message}\n\nPlease formulate the response adhering strictly to the 6 mandatory sections (Concise Answer, Relevant Figures table with ACTUAL/ASSUMPTION/FORECAST/RECOMMENDATION badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
+              text: `${message}\n\nPlease formulate the response adhering strictly to the 6 mandatory sections (Concise Answer, Relevant Figures table with [ACTUAL]/[ASSUMPTION]/[FORECAST]/[RECOMMENDATION] badges, Reporting Period, Calculation Explanation, Practical Next Steps, Important Limitations). Respond in ${isBangla ? 'Bangla' : 'English'}.`,
             },
           ],
         });
       }
 
-      const geminiPromise = ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents,
-        config: {
-          systemInstruction: FINMATE_SYSTEM_INSTRUCTION,
-          temperature: 0.2,
-        },
-      });
-
-      const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 7000)
+      const result = await raceWithTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents,
+          config: {
+            systemInstruction: COPILOT_SYSTEM_INSTRUCTION,
+            temperature: 0.2,
+          },
+        }),
+        GEMINI_TIMEOUT_MS.CHAT
       );
 
-      const result = await Promise.race([geminiPromise, timeoutPromise]);
       if (result && 'text' in result && result.text) {
         reply = result.text;
+        source = 'gemini';
       }
-    } catch (err) {
-      console.warn('Gemini generateContent error or timeout, switching to deterministic FinMate response:', err);
     }
 
     if (!reply) {
       reply = deterministicMarkdown;
+      source = 'deterministic_fallback';
     }
 
     return NextResponse.json({
       success: true,
       reply,
+      source,
+      model: GEMINI_MODEL,
       structuredAnswer: deterministicStructuredAnswer,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    console.error('FinMate API fallback:', err);
+    console.error('SME Finance Copilot API fallback:', err);
     const fallback = generateRuleBasedCFOChat(body?.message || '', body);
     return NextResponse.json({
       success: true,

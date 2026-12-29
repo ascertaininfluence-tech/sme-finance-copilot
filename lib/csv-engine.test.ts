@@ -11,6 +11,7 @@ import {
   ColumnMappingConfig,
 } from './csv-engine';
 import { Transaction } from './types';
+import { LEGAL_DISCLAIMER_BN, LEGAL_DISCLAIMER_EN } from './legal-disclaimer';
 
 describe('CSV Engine - Import, Export, Sanitization & Duplicate Detection', () => {
   describe('Formula Injection Sanitization', () => {
@@ -66,6 +67,14 @@ describe('CSV Engine - Import, Export, Sanitization & Duplicate Detection', () =
       expect(csv).toContain('15000');
       // The malicious description must be safely escaped with single quote
       expect(csv).toContain(`"'=HYPERLINK`);
+      // Bilingual Legal & Trademark Disclaimer footer must be present and rectangular
+      expect(csv).toContain(LEGAL_DISCLAIMER_EN);
+      expect(csv).toContain(LEGAL_DISCLAIMER_BN);
+      const parsed = parseCSVString(csv);
+      expect(parsed.errors).toEqual([]);
+      for (const row of parsed.rawRows) {
+        expect(row.length).toBe(parsed.headers.length);
+      }
     });
 
     it('generates downloadable sample CSV template', () => {

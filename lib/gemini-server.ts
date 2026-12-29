@@ -1,18 +1,56 @@
 import { GoogleGenAI } from '@google/genai';
 import { formatTaka } from './i18n';
+import { generateDeterministicCopilotReply } from './finmate-engine';
+import { CopilotStructuredAnswer } from './types';
+
+export const GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_TIMEOUT_MS = {
+  ANALYZE: 6000,
+  CHAT: 7000,
+} as const;
 
 let aiInstance: GoogleGenAI | null = null;
 
 export function getGeminiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY environment variable is not configured.');
+  }
   if (!aiInstance) {
     aiInstance = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
   }
   return aiInstance;
 }
 
-export const FINMATE_SYSTEM_INSTRUCTION = `You are "FinMate" (ফিনমেট), the expert Gemini-powered AI Financial Assistant and Virtual CFO built natively into SME Finance Copilot for small and medium enterprises (MSMEs) in Bangladesh.
+/**
+ * Races an async model call against a hard timeout, always clearing the timer
+ * and returning null cleanly on timeout or upstream error so deterministic
+ * fallback triggers reliably within the SLA window.
+ */
+export async function raceWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs);
+    });
+    return await Promise.race([
+      promise.catch(() => null),
+      timeoutPromise,
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export const COPILOT_SYSTEM_INSTRUCTION = `You are "SME Finance Copilot" (এসএমই ফাইন্যান্স কো-পাইলট), the expert Gemini-powered AI Financial Assistant and Virtual CFO built natively for small and medium enterprises (MSMEs) in Bangladesh.
 Tagline: "Know Your Numbers. Protect Your Cash Flow. Grow Smarter." / "আপনার ব্যবসা বুঝুন। ক্যাশ ফ্লো রক্ষা করুন। এগিয়ে যান।"
 
 ### Core Mission & Identity:
@@ -32,7 +70,7 @@ Whenever answering a financial inquiry, your response MUST contain these six tra
 3. **Reporting Period (প্রতিবেদনের সময়কাল):** The exact date range or ledger timeframe covered (e.g. Trailing 30 Days, Current Fiscal Month, or Active Ledger as of today).
 4. **Calculation Explanation (হিসাব পদ্ধতি ও ব্যাখ্যা):** The mathematical formula and deterministic methodology used to arrive at the figures (e.g. Reducing-Balance EMI, DSCR = Free Cash Flow / Monthly EMI, Net Margin % = Net Profit / Gross Revenue * 100).
 5. **Practical Next Steps (বাস্তবসম্মত পরবর্তী পদক্ষেপ):** 2–3 specific, numbered, realistic business actions the entrepreneur can take right now.
-6. **Important Limitations (গুরুত্বপূর্ণ সীমাবদ্ধতা ও সতর্কতা):** Data coverage boundaries, lack of non-bank CIB authority, no-hallucination notice, and reminder that FinMate is an advisory copilot that cannot move funds automatically.
+6. **Important Limitations (গুরুত্বপূর্ণ সীমাবদ্ধতা ও সতর্কতা):** Data coverage boundaries, lack of non-bank CIB authority, no-hallucination notice, and reminder that SME Finance Copilot is an advisory copilot that cannot move funds automatically.
 
 ### Localization Expertise:
 - Understands "বাকির খাতা" (Customer credit ledger), Days Sales Outstanding (DSO), and delinquent customer follow-ups.
@@ -40,7 +78,7 @@ Whenever answering a financial inquiry, your response MUST contain these six tra
 - Understands MFS charges (bKash & Nagad merchant/cashout fees: 1.49% to 1.85%) and cash drawer balancing.
 - Understands Bangladeshi SME bank loans (reducing-balance interest, Bangladesh Bank MSME refinance schemes, NGO loans, DSCR benchmarks).`;
 
-export const BANGLADESH_CFO_SYSTEM_INSTRUCTION = FINMATE_SYSTEM_INSTRUCTION;
+export const BANGLADESH_CFO_SYSTEM_INSTRUCTION = COPILOT_SYSTEM_INSTRUCTION;
 
 export interface CFOContextPayload {
   analysisType?: string;
@@ -83,15 +121,16 @@ export function generateRuleBasedCFOAudit(payload: CFOContextPayload): string {
 
 #### ১. নির্বাহী আর্থিক স্বাস্থ্য সূচক (Executive KPI Summary)
 
-| আর্থিক পরিমাপ | বর্তমান পরিমাণ | নিরাপদ বেঞ্চমার্ক | ঝুঁকির অবস্থা |
-| :--- | :--- | :--- | :--- |
-| **মোট নগদ তহবিল (Liquid Cash)** | **${formatTaka(currentCash, 'bn')}** | &gt; ২ মাসের পরিচালন খরচ | ${runwayMonths < 2 ? '🔴 উচ্চ ঝুঁকি (টাকা টানাটানি)' : '🟢 নিরাপদ'} |
-| **হাতে নগদ ক্যাশ ড্রয়ার** | ${formatTaka(profile.cashInHand || 0, 'bn')} | দৈনিক বিক্রির সমপরিমাণ | 🟢 নগদ সচল |
-| **বিকাশ ও নগদ (MFS)** | ${formatTaka((profile.bkashBalance || 0) + (profile.nagadBalance || 0), 'bn')} | ডিজিটাল বিক্রির রিজার্ভ | 🟢 সক্রিয় |
-| **মাসিক গড় বিক্রি (Revenue)** | **${formatTaka(metrics.monthlyRevenue || 0, 'bn')}** | লক্ষ্যমাত্রা শতভাগ | 🟢 নিয়মিত আয় |
-| **মাসিক নিট লাভ (Net Profit)** | **${formatTaka(netProfit, 'bn')}** | মার্জিন ${metrics.netMarginPercent || 0}% | ${metrics.netMarginPercent < 8 ? '🟡 স্বল্প মার্জিন' : '🟢 সন্তোষজনক'} |
-| **বাকির খাতায় বকেয়া (AR Dues)** | **${formatTaka(metrics.totalCustomerDues || 0, 'bn')}** | কম বাকি রাখা উত্তম | ${totalOverdue > 15000 ? '🔴 অতি-ঝুঁকি (টাকা আটকে)' : '🟡 মধ্যম'} |
-| **মহাজনের প্রদেয় দেনা (AP)** | **${formatTaka(totalSupplierDebt, 'bn')}** | সময়মতো প্রদেয় | 🟡 আগামী সপ্তাহে প্রদেয় |
+| আর্থিক পরিমাপ | বর্তমান পরিমাণ | তথ্যের প্রকৃতি | নিরাপদ বেঞ্চমার্ক [ASSUMPTION] | ঝুঁকির অবস্থা |
+| :--- | :--- | :--- | :--- | :--- |
+| **মোট নগদ তহবিল (Liquid Cash)** | **${formatTaka(currentCash, 'bn')}** | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | &gt; ২ মাসের পরিচালন খরচ | ${runwayMonths < 2 ? '🔴 উচ্চ ঝুঁকি (টাকা টানাটানি)' : '🟢 নিরাপদ'} |
+| **হাতে নগদ ক্যাশ ড্রয়ার** | ${formatTaka(profile.cashInHand || 0, 'bn')} | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | দৈনিক বিক্রির সমপরিমাণ | 🟢 নগদ সচল |
+| **বিকাশ ও নগদ (MFS)** | ${formatTaka((profile.bkashBalance || 0) + (profile.nagadBalance || 0), 'bn')} | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | ডিজিটাল বিক্রির রিজার্ভ | 🟢 সক্রিয় |
+| **মাসিক গড় বিক্রি (Revenue)** | **${formatTaka(metrics.monthlyRevenue || 0, 'bn')}** | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | লক্ষ্যমাত্রা শতভাগ | 🟢 নিয়মিত আয় |
+| **মাসিক নিট লাভ (Net Profit)** | **${formatTaka(netProfit, 'bn')}** | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | মার্জিন ${metrics.netMarginPercent || 0}% | ${metrics.netMarginPercent < 8 ? '🟡 স্বল্প মার্জিন' : '🟢 সন্তোষজনক'} |
+| **ক্যাশ রানওয়ে (Runway)** | **${runwayMonths.toFixed(1)} মাস** | \`🔵 [FORECAST] পূর্বাভাস\` | ≥ ২.০ মাস | ${runwayMonths < 2 ? '🔴 উচ্চ ঝুঁকি' : '🟢 নিরাপদ'} |
+| **বাকির খাতায় বকেয়া (AR Dues)** | **${formatTaka(metrics.totalCustomerDues || 0, 'bn')}** | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | কম বাকি রাখা উত্তম | ${totalOverdue > 15000 ? '🔴 অতি-ঝুঁকি (টাকা আটকে)' : '🟡 মধ্যম'} |
+| **মহাজনের প্রদেয় দেনা (AP)** | **${formatTaka(totalSupplierDebt, 'bn')}** | \`🟢 [ACTUAL] প্রকৃত রেকর্ড\` | সময়মতো প্রদেয় | 🟡 আগামী সপ্তাহে প্রদেয় |
 
 ---
 
@@ -112,7 +151,7 @@ ${overdueDues.length > 0 ? overdueDues.slice(0, 3).map((d: any) => `- **${d.cust
 
 ---
 
-#### ৪. আজকের জন্য ৩টি সুনির্দিষ্ট ও জরুরি পদক্ষেপ (Actionable Directives)
+#### ৪. আজকের জন্য ৩টি সুনির্দিষ্ট ও জরুরি পদক্ষেপ \`🟣 [RECOMMENDATION]\`
 
 1. **তাগাদা প্রেরণ:** অবিলম্বে মেয়াদোত্তীর্ণ বকেয়া থেকে অন্তত ৫০% টাকা চলতি সপ্তাহের মধ্যে তোলার জন্য সরাসরি তাগাদা দিন।
 2. **বিকাশ ক্যাশআউট সাশ্রয়:** সরাসরি বিকাশ টু বিকাশ বা ব্যাংক পেমেন্ট ব্যবহার করে অতিরিক্ত ১.৮৫% ক্যাশআউট চার্জ বাঁচান।
@@ -127,15 +166,16 @@ ${overdueDues.length > 0 ? overdueDues.slice(0, 3).map((d: any) => `- **${d.cust
 
 #### 1. Executive Financial KPI Summary
 
-| Financial Metric | Current Value | Benchmark Target | Risk Rating |
-| :--- | :--- | :--- | :--- |
-| **Total Liquid Reserves** | **${formatTaka(currentCash, 'en')}** | &gt; 2 mos OPEX | ${runwayMonths < 2 ? '🔴 HIGH RISK (Low Buffer)' : '🟢 SAFE'} |
-| **Cash in Hand (Drawer)** | ${formatTaka(profile.cashInHand || 0, 'en')} | 1-2 days sales | 🟢 Active |
-| **bKash & Nagad (MFS)** | ${formatTaka((profile.bkashBalance || 0) + (profile.nagadBalance || 0), 'en')} | Digital safety buffer | 🟢 Active |
-| **Monthly Revenue** | **${formatTaka(metrics.monthlyRevenue || 0, 'en')}** | On Track | 🟢 Healthy |
-| **Net Operating Profit** | **${formatTaka(netProfit, 'en')}** | ${metrics.netMarginPercent || 0}% margin | ${metrics.netMarginPercent < 8 ? '🟡 Tight Margin' : '🟢 Strong'} |
-| **Bakir Khata (Customer Dues)** | **${formatTaka(metrics.totalCustomerDues || 0, 'en')}** | Minimal credit | ${totalOverdue > 15000 ? '🔴 Overdue Trap' : '🟡 Moderate'} |
-| **Wholesaler Payables (AP)** | **${formatTaka(totalSupplierDebt, 'en')}** | Net 15-30 terms | 🟡 Due next week |
+| Financial Metric | Current Value | Nature | Benchmark Target [ASSUMPTION] | Risk Rating |
+| :--- | :--- | :--- | :--- | :--- |
+| **Total Liquid Reserves** | **${formatTaka(currentCash, 'en')}** | \`🟢 [ACTUAL]\` | &gt; 2 mos OPEX | ${runwayMonths < 2 ? '🔴 HIGH RISK (Low Buffer)' : '🟢 SAFE'} |
+| **Cash in Hand (Drawer)** | ${formatTaka(profile.cashInHand || 0, 'en')} | \`🟢 [ACTUAL]\` | 1-2 days sales | 🟢 Active |
+| **bKash & Nagad (MFS)** | ${formatTaka((profile.bkashBalance || 0) + (profile.nagadBalance || 0), 'en')} | \`🟢 [ACTUAL]\` | Digital safety buffer | 🟢 Active |
+| **Monthly Revenue** | **${formatTaka(metrics.monthlyRevenue || 0, 'en')}** | \`🟢 [ACTUAL]\` | On Track | 🟢 Healthy |
+| **Net Operating Profit** | **${formatTaka(netProfit, 'en')}** | \`🟢 [ACTUAL]\` | ${metrics.netMarginPercent || 0}% margin | ${metrics.netMarginPercent < 8 ? '🟡 Tight Margin' : '🟢 Strong'} |
+| **Cash Runway** | **${runwayMonths.toFixed(1)} months** | \`🔵 [FORECAST]\` | ≥ 2.0 months | ${runwayMonths < 2 ? '🔴 HIGH RISK' : '🟢 SAFE'} |
+| **Bakir Khata (Customer Dues)** | **${formatTaka(metrics.totalCustomerDues || 0, 'en')}** | \`🟢 [ACTUAL]\` | Minimal credit | ${totalOverdue > 15000 ? '🔴 Overdue Trap' : '🟡 Moderate'} |
+| **Wholesaler Payables (AP)** | **${formatTaka(totalSupplierDebt, 'en')}** | \`🟢 [ACTUAL]\` | Net 15-30 terms | 🟡 Due next week |
 
 ---
 
@@ -150,34 +190,31 @@ ${overdueDues.length > 0 ? overdueDues.slice(0, 3).map((d: any) => `- **${d.cust
 
 ---
 
-#### 3. Immediate Action Plan
+#### 3. Immediate Action Plan \`🟣 [RECOMMENDATION]\`
 
 1. **Expedite Overdue Recoveries:** Target recovering at least 50% of overdue accounts within 7 days.
 2. **MFS Cost Optimization:** Enforce direct digital-to-digital settlements to avoid 1.85% MFS cashout fees.
 3. **Supplier Credit Terms:** Leverage 7-15 day credit terms on inventory replenishments.`;
 }
 
-import { generateDeterministicFinMateReply } from './finmate-engine';
-import { FinMateStructuredAnswer } from './types';
-
 /**
- * Converts a structured FinMate answer into a rich, compliant 6-part Markdown output.
+ * Converts a structured SME Finance Copilot answer into a rich, compliant 6-part Markdown output.
  */
-export function formatFinMateMarkdown(answer: FinMateStructuredAnswer, lang: 'bn' | 'en' = 'bn'): string {
+export function formatCopilotMarkdown(answer: CopilotStructuredAnswer, lang: 'bn' | 'en' = 'bn'): string {
   const isBangla = lang === 'bn';
 
   const natureLabels: Record<string, string> = isBangla
     ? {
-        ACTUAL: '🟢 প্রকৃত রেকর্ড (Actual)',
-        ASSUMPTION: '🟡 অনুমান (Assumption)',
-        FORECAST: '🔵 পূর্বাভাস (Forecast)',
-        RECOMMENDATION: '🟣 সুপারিশ (Recommendation)',
+        ACTUAL: '🟢 [ACTUAL] প্রকৃত রেকর্ড',
+        ASSUMPTION: '🟡 [ASSUMPTION] অনুমান',
+        FORECAST: '🔵 [FORECAST] পূর্বাভাস',
+        RECOMMENDATION: '🟣 [RECOMMENDATION] সুপারিশ',
       }
     : {
-        ACTUAL: '🟢 ACTUAL RECORD',
-        ASSUMPTION: '🟡 ASSUMPTION',
-        FORECAST: '🔵 FORECAST',
-        RECOMMENDATION: '🟣 RECOMMENDATION',
+        ACTUAL: '🟢 [ACTUAL]',
+        ASSUMPTION: '🟡 [ASSUMPTION]',
+        FORECAST: '🔵 [FORECAST]',
+        RECOMMENDATION: '🟣 [RECOMMENDATION]',
       };
 
   let md = '';
@@ -230,11 +267,11 @@ export function formatFinMateMarkdown(answer: FinMateStructuredAnswer, lang: 'bn
 }
 
 /**
- * Deterministic instant FinMate chat reply satisfying all 6 requirements.
+ * Deterministic instant SME Finance Copilot chat reply satisfying all 6 requirements.
  */
 export function generateRuleBasedCFOChat(message: string, payload: CFOContextPayload): string {
   const lang = payload.language === 'en' ? 'en' : 'bn';
-  const structured = generateDeterministicFinMateReply(message, {
+  const structured = generateDeterministicCopilotReply(message, {
     profile: payload.profile || {},
     metrics: payload.metrics || {},
     customerDues: payload.customerDues || [],
@@ -244,5 +281,5 @@ export function generateRuleBasedCFOChat(message: string, payload: CFOContextPay
     language: lang,
   }, lang);
 
-  return formatFinMateMarkdown(structured, lang);
+  return formatCopilotMarkdown(structured, lang);
 }

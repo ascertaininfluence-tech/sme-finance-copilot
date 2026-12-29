@@ -4,8 +4,8 @@ import {
   CustomerDue,
   SupplierPayable,
   FinancialHealthMetrics,
-  FinMateStructuredAnswer,
-  FinMateResponseFigure,
+  CopilotStructuredAnswer,
+  CopilotResponseFigure,
 } from './types';
 import { Language, formatTaka } from './i18n';
 import {
@@ -19,7 +19,7 @@ import {
 } from './finance-engine';
 import { PRESETS } from './presets';
 
-export interface FinMateContext {
+export interface CopilotContext {
   profile?: BusinessProfile;
   metrics?: FinancialHealthMetrics;
   customerDues?: CustomerDue[];
@@ -86,7 +86,7 @@ export function getAuthorizedTransactionsSummary(
 }
 
 /**
- * Deterministically generates a strictly-grounded, multi-part FinMate response
+ * Deterministically generates a strictly-grounded, multi-part SME Finance Copilot response
  * adhering to all 6 mandatory criteria:
  * 1. Concise Answer
  * 2. Relevant Figures (with ACTUAL, ASSUMPTION, FORECAST, RECOMMENDATION natures)
@@ -95,11 +95,11 @@ export function getAuthorizedTransactionsSummary(
  * 5. Practical Next Steps
  * 6. Important Limitations
  */
-export function generateDeterministicFinMateReply(
+export function generateDeterministicCopilotReply(
   query: string,
-  context: FinMateContext,
+  context: CopilotContext,
   language: Language = 'bn'
-): FinMateStructuredAnswer {
+): CopilotStructuredAnswer {
   const isBangla = language === 'bn';
   const q = normalizeQuery(query);
   const defaultPreset = PRESETS.bhai_bhai_store;
@@ -154,7 +154,7 @@ export function generateDeterministicFinMateReply(
 
     const isAffordable = loanAfford.readinessLevel === 'HIGH' || loanAfford.dscr >= 1.3;
 
-    const figures: FinMateResponseFigure[] = [
+    const figures: CopilotResponseFigure[] = [
       {
         label: isBangla ? 'প্রস্তাবিত ঋণের পরিমাণ (Principal)' : 'Evaluated Loan Principal Amount',
         value: formatTaka(requestedPrincipal, language),
@@ -217,12 +217,12 @@ export function generateDeterministicFinMateReply(
         ? [
             'এটি একটি অভ্যন্তরীণ আর্থিক সাশ্রয়িতা বিশ্লেষণ; এটি ব্যাংক ঋণ অনুমোদনের কোনো গ্যারান্টি বা অফিশিয়াল বাংলাদেশ ব্যাংক সিআইবি (CIB) ক্রেডিট রিপোর্ট নয়।',
             'প্রকৃত সুদের হার, জামানত (Collateral) এবং প্রসেসিং ফি সংশ্লিষ্ট ব্যাংক বা এনজিওর সিদ্ধান্তের ওপর নির্ভরশীল।',
-            'ফিনমেট আপনার পক্ষে কোনো ব্যাংকে ঋণের আবেদন বা লেনদেন স্বয়ংক্রিয়ভাবে করতে পারে না।',
+            'এসএমই ফাইন্যান্স কো-পাইলট আপনার পক্ষে কোনো ব্যাংকে ঋণের আবেদন বা লেনদেন স্বয়ংক্রিয়ভাবে করতে পারে না।',
           ]
         : [
             'This is an internal affordability model and does NOT constitute bank loan approval or an official Bangladesh Bank CIB report.',
             'Final borrowing terms, interest rates, security, and covenants are determined exclusively by the lending institution.',
-            'FinMate is an advisory copilot and cannot initiate loans or sign agreements on your behalf.',
+            'SME Finance Copilot is an advisory copilot and cannot initiate loans or sign agreements on your behalf.',
           ],
       dataCoverage: {
         actualRecordsCount: totalTxCount,
@@ -241,7 +241,7 @@ export function generateDeterministicFinMateReply(
       .sort((a, b) => (b.amountDue - (b.paidAmount || 0)) - (a.amountDue - (a.paidAmount || 0)))
       .slice(0, 3);
 
-    const figures: FinMateResponseFigure[] = [
+    const figures: CopilotResponseFigure[] = [
       {
         label: isBangla ? 'বাকির খাতায় মোট পাওনা (Total Dues)' : 'Total Outstanding Receivables',
         value: formatTaka(metrics.totalCustomerDues, language),
@@ -298,13 +298,13 @@ export function generateDeterministicFinMateReply(
       importantLimitations: isBangla
         ? [
             'বাকির খাতার হিসাব সম্পূর্ণভাবে ব্যবসায়ীর সংরক্ষিত এন্ট্রি ও রেকর্ডের ওপর ভিত্তি করে তৈরি।',
-            'গ্রাহকের সাথে কোনো বিরোধ বা অমীমাংসিত পাওনার ক্ষেত্রে ফিনমেট আইনি প্রতিনিধিত্ব করে না।',
-            'স্বয়ংক্রিয়ভাবে গ্রাহকের ব্যাংক বা বিকাশ থেকে টাকা কাটার ক্ষমতা ফিনমেটের নেই।',
+            'গ্রাহকের সাথে কোনো বিরোধ বা অমীমাংসিত পাওনার ক্ষেত্রে এসএমই ফাইন্যান্স কো-পাইলট আইনি প্রতিনিধিত্ব করে না।',
+            'স্বয়ংক্রিয়ভাবে গ্রাহকের ব্যাংক বা বিকাশ থেকে টাকা কাটার ক্ষমতা এসএমই ফাইন্যান্স কো-পাইলটের নেই।',
           ]
         : [
             'Figures are computed exclusively from authorized merchant ledger entries and promised dates.',
-            'FinMate provides commercial recovery guidance and does not provide formal legal debt collection services.',
-            'FinMate cannot directly debit customer accounts without external banking authorization.',
+            'SME Finance Copilot provides commercial recovery guidance and does not provide formal legal debt collection services.',
+            'SME Finance Copilot cannot directly debit customer accounts without external banking authorization.',
           ],
       dataCoverage: {
         actualRecordsCount: dues.length,
@@ -318,7 +318,7 @@ export function generateDeterministicFinMateReply(
   // 3. SUPPLIER PAYABLES QUESTION
   if (isPayablesQuery) {
     const unpaid = payables.filter((s) => s.status !== 'paid');
-    const figures: FinMateResponseFigure[] = [
+    const figures: CopilotResponseFigure[] = [
       {
         label: isBangla ? 'মহাজন ও সরবরাহকারীর মোট দেনা' : 'Total Supplier Payables (AP)',
         value: formatTaka(metrics.totalSupplierPayables, language),
@@ -370,11 +370,11 @@ export function generateDeterministicFinMateReply(
         ? [
             'চালানের মেয়াদ ও শর্তাবলী ব্যবসায়ীর ইনপুট করা তথ্যের ওপর নির্ভরশীল।',
             'সরবরাহকারীর সাথে কোনো মৌখিক ছাড় বা সমন্বয়ের হিসাব স্বয়ংক্রিয়ভাবে অন্তর্ভুক্ত হয় না।',
-            'ফিনমেট কোনো ব্যাংক একাউন্ট থেকে অটোমেটিক টাকা ছাড় করতে পারে না।',
+            'এসএমই ফাইন্যান্স কো-পাইলট কোনো ব্যাংক একাউন্ট থেকে অটোমেটিক টাকা ছাড় করতে পারে না।',
           ]
         : [
             'Vendor payment dates reflect entered terms and do not account for unrecorded verbal renegotiations.',
-            'FinMate is an advisory system and cannot automatically wire funds to supplier bank accounts.',
+            'SME Finance Copilot is an advisory system and cannot automatically wire funds to supplier bank accounts.',
             'Always verify invoice receipts before approving supplier fund disbursements.',
           ],
       dataCoverage: {
@@ -393,7 +393,7 @@ export function generateDeterministicFinMateReply(
 
     const topCategories = txSummary.topExpenseCategories.slice(0, 4);
 
-    const figures: FinMateResponseFigure[] = [
+    const figures: CopilotResponseFigure[] = [
       {
         label: isBangla ? 'গত ৩০ দিনের মোট পরিচালন ব্যয়' : 'Trailing 30-Day Total OpEx',
         value: formatTaka(txSummary.totalExpense, language),
@@ -480,7 +480,7 @@ export function generateDeterministicFinMateReply(
       }
     );
 
-    const figures: FinMateResponseFigure[] = [
+    const figures: CopilotResponseFigure[] = [
       {
         label: isBangla ? 'মোট তরল নগদ তহবিল (Liquid Cash)' : 'Total Liquid Reserves',
         value: formatTaka(metrics.currentCash, language),
@@ -532,12 +532,12 @@ export function generateDeterministicFinMateReply(
         ? [
             'পূর্বাভাসটি অতীতের বিক্রির গতি ও বর্তমান প্রতিশ্রুতির ওপর ভিত্তি করে প্রস্তুত; বাজারের অপ্রত্যাশিত অর্থনৈতিক পরিবর্তনের নিশ্চয়তা দেয় না।',
             'কোনো বড় ধরণের অপ্রত্যাশিত খরচ বা চুরি-নষ্ট এই স্বয়ংক্রিয় মডেলে আগে থেকে জানা সম্ভব নয়।',
-            'ফিনমেট আপনার অ্যাকাউন্টের টাকা সরাসরি লেনদেন করতে পারে না।',
+            'এসএমই ফাইন্যান্স কো-পাইলট আপনার অ্যাকাউন্টের টাকা সরাসরি লেনদেন করতে পারে না।',
           ]
         : [
             'Forecasts extrapolate historical velocity and stated schedules; they cannot anticipate macroeconomic market shocks.',
             'Unbudgeted emergency repairs or unrecorded write-offs are not automatically captured.',
-            'FinMate is strictly an analytical assistant and possesses no direct authority to move or freeze funds.',
+            'SME Finance Copilot is strictly an analytical assistant and possesses no direct authority to move or freeze funds.',
           ],
       dataCoverage: {
         actualRecordsCount: totalTxCount,
@@ -550,7 +550,7 @@ export function generateDeterministicFinMateReply(
 
   // 6. PROFITABILITY & SALES QUESTION (DEFAULT / PNL)
   const grossProfit = roundMoney(metrics.monthlyRevenue * (metrics.grossMarginPercent / 100));
-  const figures: FinMateResponseFigure[] = [
+  const figures: CopilotResponseFigure[] = [
     {
       label: isBangla ? 'মাসিক গড় বিক্রি (Gross Revenue)' : 'Monthly Gross Revenue',
       value: formatTaka(metrics.monthlyRevenue, language),

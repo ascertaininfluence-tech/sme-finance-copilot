@@ -12,6 +12,7 @@ import {
   LoanScheduleReportData,
   TransactionLedgerReportData,
 } from './reports-engine';
+import { LEGAL_DISCLAIMER_BN, LEGAL_DISCLAIMER_EN } from './legal-disclaimer';
 
 export interface PdfImagePage {
   dataUrl: string;
@@ -323,28 +324,54 @@ function drawPageFooter(
   language: Language
 ) {
   const isBn = language === 'bn';
-  const y = A4_PX_H - 44;
+  const contentWidth = A4_PX_W - MARGIN_X * 2;
+  const dividerY = A4_PX_H - 160;
+  const titleY = A4_PX_H - 134;
+
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(MARGIN_X, y - 16);
-  ctx.lineTo(A4_PX_W - MARGIN_X, y - 16);
+  ctx.moveTo(MARGIN_X, dividerY);
+  ctx.lineTo(A4_PX_W - MARGIN_X, dividerY);
   ctx.stroke();
 
-  ctx.font = `500 18px ${FONT_FAMILY}`;
-  ctx.fillStyle = '#64748b';
+  ctx.font = `500 17px ${FONT_FAMILY}`;
+  ctx.fillStyle = '#475569';
   ctx.textAlign = 'left';
   ctx.fillText(
     `${isBn ? profile.nameBn : profile.name} · ${isBn ? 'SME ফাইন্যান্স কো-পাইলট অফিশিয়াল স্টেটমেন্ট' : 'SME Finance Copilot Official Statement'}`,
     MARGIN_X,
-    y + 4
+    titleY
   );
 
   ctx.textAlign = 'right';
   const pageTxt = isBn
     ? `পৃষ্ঠা ${toBengaliNumerals(pageNumber)} / ${toBengaliNumerals(totalPages)}`
     : `Page ${pageNumber} of ${totalPages}`;
-  ctx.fillText(pageTxt, A4_PX_W - MARGIN_X, y + 4);
+  ctx.fillText(pageTxt, A4_PX_W - MARGIN_X, titleY);
+
+  // Bilingual Legal & Trademark Disclaimer
+  const primaryText = isBn ? LEGAL_DISCLAIMER_BN : LEGAL_DISCLAIMER_EN;
+  const secondaryText = isBn ? LEGAL_DISCLAIMER_EN : LEGAL_DISCLAIMER_BN;
+
+  ctx.textAlign = 'left';
+  ctx.font = `500 12.5px ${FONT_FAMILY}`;
+  ctx.fillStyle = '#64748b';
+
+  let cursorY = A4_PX_H - 110;
+  const primaryLines = wrapTextLines(ctx, primaryText, contentWidth).slice(0, 3);
+  primaryLines.forEach((line) => {
+    ctx.fillText(line, MARGIN_X, cursorY);
+    cursorY += 16;
+  });
+
+  cursorY += 4;
+  ctx.fillStyle = '#94a3b8';
+  const secondaryLines = wrapTextLines(ctx, secondaryText, contentWidth).slice(0, 3);
+  secondaryLines.forEach((line) => {
+    ctx.fillText(line, MARGIN_X, cursorY);
+    cursorY += 16;
+  });
 }
 
 function buildReportSpec(
@@ -863,7 +890,7 @@ async function renderPdfSpecToDownload(
   };
 
   const rowH = 40;
-  const maxBodyBottomY = A4_PX_H - 96;
+  const maxBodyBottomY = A4_PX_H - 180;
   const closingBlockHeight = 250;
 
   let { canvas, ctx } = createA4Canvas();
@@ -1431,7 +1458,7 @@ export async function exportInvoiceOrReceiptToPDF(params: {
   }
 
   // Notes & Signature
-  y = Math.max(y + 60, A4_PX_H - 240);
+  y = Math.min(Math.max(y + 40, A4_PX_H - 300), A4_PX_H - 270);
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1.5;
   ctx.beginPath();

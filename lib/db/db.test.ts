@@ -18,6 +18,11 @@ import {
 } from './validation';
 import { DatabaseRepository } from './repository';
 import { checkDatabaseStatus } from './client';
+import {
+  authorizeBusinessAccess,
+  getWorkspaceDataModeMeta,
+  isSimulatedDemoWorkspace,
+} from './auth-helper';
 
 describe('SME Finance Copilot - Database Architecture & Validation', () => {
   // --------------------------------------------------------------------------
@@ -338,6 +343,25 @@ describe('SME Finance Copilot - Database Architecture & Validation', () => {
       expect(events.length).toBeGreaterThan(0);
 
       vi.unstubAllEnvs();
+    });
+
+    it('marks shobuj_mart as Simulated Demo Data and scopes demo authorization strictly', async () => {
+      expect(isSimulatedDemoWorkspace('shobuj_mart')).toBe(true);
+      expect(isSimulatedDemoWorkspace('custom_biz_123')).toBe(false);
+
+      const demoMeta = getWorkspaceDataModeMeta('shobuj_mart');
+      expect(demoMeta.isSimulatedDemo).toBe(true);
+      expect(demoMeta.isPrimaryDemo).toBe(true);
+      expect(demoMeta.badgeLabelEn).toBe('Simulated Demo Data');
+
+      const customMeta = getWorkspaceDataModeMeta('custom_biz_123');
+      expect(customMeta.isSimulatedDemo).toBe(false);
+      expect(customMeta.accessScope).toBe('auth_required');
+
+      const dummyReq = {} as any;
+      expect(await authorizeBusinessAccess(dummyReq, 'shobuj_mart')).toBe(true);
+      expect(await authorizeBusinessAccess(dummyReq, 'custom_biz_123')).toBe(false);
+      expect(await authorizeBusinessAccess(dummyReq, '')).toBe(false);
     });
   });
 });

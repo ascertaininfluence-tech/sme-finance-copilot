@@ -452,7 +452,7 @@ export interface CostSavingRecommendation {
   actionableStepBn: string;
 }
 
-export interface FinMateResponseFigure {
+export interface CopilotResponseFigure {
   label: string;
   labelBn?: string;
   value: string;
@@ -461,10 +461,10 @@ export interface FinMateResponseFigure {
   noteBn?: string;
 }
 
-export interface FinMateStructuredAnswer {
+export interface CopilotStructuredAnswer {
   conciseAnswer: string;
   conciseAnswerBn?: string;
-  figures: FinMateResponseFigure[];
+  figures: CopilotResponseFigure[];
   reportingPeriod: string;
   reportingPeriodBn?: string;
   calculationExplanation: string;
@@ -487,7 +487,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
-  structuredData?: FinMateStructuredAnswer;
+  structuredData?: CopilotStructuredAnswer;
 }
 
 export interface BudgetCategory {
